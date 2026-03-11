@@ -1,4 +1,5 @@
 script.Enabled = false
+
 local player = game.Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
@@ -14,7 +15,7 @@ local root = character:WaitForChild("HumanoidRootPart")
 camera.CameraType = Enum.CameraType.Scriptable
 
 --------------------------------------------------
--- SETTINGS
+-- CAMERA SETTINGS
 --------------------------------------------------
 
 local distance = 4.5
@@ -30,6 +31,25 @@ local rotateThreshold = 40
 local rotateSpeed = 4
 
 local freeLook = false
+
+--------------------------------------------------
+-- RUN SETTINGS
+--------------------------------------------------
+
+local walkSpeed = 7
+local runSpeed = 14
+
+local acceleration = 6
+local deceleration = 8
+
+local currentSpeed = walkSpeed
+local running = false
+
+-- camera zoom while running
+local normalDistance = 4.5
+local runDistance = 6
+local currentDistance = normalDistance
+local zoomSpeed = 4
 
 --------------------------------------------------
 
@@ -48,6 +68,8 @@ UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
 UIS.MouseIconEnabled = false
 
 --------------------------------------------------
+-- MOUSE LOOK
+--------------------------------------------------
 
 UIS.InputChanged:Connect(function(input)
 
@@ -63,6 +85,8 @@ UIS.InputChanged:Connect(function(input)
 end)
 
 --------------------------------------------------
+-- INPUT BEGAN
+--------------------------------------------------
 
 UIS.InputBegan:Connect(function(input,gp)
 
@@ -70,6 +94,10 @@ UIS.InputBegan:Connect(function(input,gp)
 
 	if input.KeyCode == Enum.KeyCode.LeftControl then
 		freeLook = true
+	end
+
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		running = true
 	end
 
 	if input.KeyCode == Enum.KeyCode.S then
@@ -87,14 +115,24 @@ UIS.InputBegan:Connect(function(input,gp)
 
 end)
 
+--------------------------------------------------
+-- INPUT ENDED
+--------------------------------------------------
+
 UIS.InputEnded:Connect(function(input)
 
 	if input.KeyCode == Enum.KeyCode.LeftControl then
 		freeLook = false
 	end
 
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		running = false
+	end
+
 end)
 
+--------------------------------------------------
+-- MAIN LOOP
 --------------------------------------------------
 
 RunService.RenderStepped:Connect(function(dt)
@@ -102,7 +140,25 @@ RunService.RenderStepped:Connect(function(dt)
 	if not character or not root then return end
 
 	--------------------------------------------------
-	-- Movement check
+	-- RUNNING SYSTEM
+	--------------------------------------------------
+
+	local targetSpeed = walkSpeed
+	local targetDistance = normalDistance
+
+	if running and humanoid.MoveDirection.Magnitude > 0 then
+		targetSpeed = runSpeed
+		targetDistance = runDistance
+	end
+
+	currentSpeed = currentSpeed + (targetSpeed - currentSpeed) * math.clamp(dt * acceleration,0,1)
+	humanoid.WalkSpeed = currentSpeed
+
+	currentDistance = currentDistance + (targetDistance - currentDistance) * math.clamp(dt * zoomSpeed,0,1)
+	distance = currentDistance
+
+	--------------------------------------------------
+	-- MOVEMENT CHECK
 	--------------------------------------------------
 
 	if humanoid.MoveDirection.Magnitude > 0 then
